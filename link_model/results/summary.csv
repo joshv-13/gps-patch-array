@@ -1,0 +1,17 @@
+design,blockage_dB,mean_usable_sats,min_usable_sats,pct_time_4plus_sats,median_PDOP,pct_time_PDOP_below_6,CN0_p10,CN0_median
+"Original design, fixed beam",0,7.01,4,100.0,2.5,98.2,24.7,40.1
+"Original design, fixed beam",10,4.23,2,80.5,8.62,23.0,14.7,30.1
+"Original design, fixed beam",15,2.61,2,9.9,inf,0.0,9.7,25.1
+"Original design, fixed beam",20,0.09,0,0.0,inf,0.0,4.7,20.1
+"Optimized, fixed beam",0,9.97,7,100.0,1.54,100.0,37.1,45.8
+"Optimized, fixed beam",10,6.11,4,100.0,3.16,95.4,27.1,35.8
+"Optimized, fixed beam",15,4.03,2,72.9,10.52,15.4,22.1,30.8
+"Optimized, fixed beam",20,0.0,0,0.0,inf,0.0,17.1,25.8
+"Original design, steered",0,9.98,8,100.0,1.54,100.0,43.4,50.3
+"Original design, steered",10,9.14,6,100.0,1.7,100.0,33.4,40.3
+"Original design, steered",15,6.3,4,100.0,2.96,95.9,28.4,35.3
+"Original design, steered",20,2.35,0,5.0,inf,0.0,23.4,30.3
+"Optimized, steered",0,9.98,8,100.0,1.54,100.0,44.3,50.9
+"Optimized, steered",10,9.55,7,100.0,1.59,100.0,34.3,40.9
+"Optimized, steered",15,6.7,4,100.0,2.7,97.6,29.3,35.9
+"Optimized, steered",20,1.46,0,2.4,inf,0.0,24.3,30.9

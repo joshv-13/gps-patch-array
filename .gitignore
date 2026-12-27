@@ -1,0 +1,6 @@
+__pycache__/
+optimization/runs/
+*.aedtresults/
+*.aedt.lock
+*.aedt.auto
+*.asv
