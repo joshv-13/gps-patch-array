@@ -63,9 +63,10 @@ re-solved on the 25 cm board that this script now uses, so intermediate cases ma
 | Path | Contents |
 |---|---|
 | `link_model/` | Link model, checks, study script, input data and results |
-| `optimization/` | HFSS driver and the search over patch size, corner cut, feed position and spacing |
+| `optimization/` | HFSS driver, the search over patch size, corner cut, feed position and spacing, and the feed and bandwidth study |
 | `hfss/array_original.aedt` | Original design, on a 35 cm board. The scripts set the board to 25 cm |
 | `hfss/array_optimized.aedt` | Optimized design on a 25 cm board, unsolved |
+| `hfss/array_with_probe.aedt` | Original layout with a second, unfed probe on each patch |
 
 ## Designs (mm)
 
@@ -77,6 +78,25 @@ Substrate: 1.6 mm Rogers RO3003 with 35 µm copper, modelled with relative permi
 | `cutout_l` | 7.4 | 6.6 |
 | `x_feed` (= `y_feed`) | 13.5 | 18.4 |
 | `element_spacing` (edge gap) | 41.05 | 8.0 |
+
+Both designs have one coaxial feed per patch.
+
+## Feed options and bandwidth
+
+From `optimization/feed_study.py` (8 solves, about 30 min) and `feed_results.py`. Original layout, 1575 MHz:
+
+| Feed option | Axial ratio | Worst active reflection | Input power radiated |
+|---|---:|---:|---:|
+| Single feed | 7.5 dB | −7.5 dB | 75% |
+| Two active feeds, in phase | 20.0 dB | −4.5 dB | 64% |
+| Two active feeds, 90° apart (better sign) | 19.1 dB | −4.9 dB | 65% |
+| Feed + passive probe | 4.0 dB | −15.3 dB | 53% |
+
+The passive probe's cable takes about 38% of the input power, so the optimized design does without it. This was found by
+putting ports on the probes: matched ends reproduce the passive-probe model closely (4.4 dB, −15.1 dB, 53%).
+
+The optimized array keeps its axial ratio below 3 dB from 1569 to 1585 MHz (17 MHz), and its active reflection below
+−10 dB from 1554 MHz to beyond 1605 MHz, the highest frequency solved.
 
 ## Assumptions and limits
 

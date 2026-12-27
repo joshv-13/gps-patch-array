@@ -4,7 +4,8 @@ from pathlib import Path
 import numpy as np
 HERE = Path(__file__).resolve().parent
 RUNS = Path(os.environ.get("HFSS_RUNS", HERE / "runs"))          # one folder per solved case
-MODEL = HERE.parent / "hfss/array_original.aedt"
+MODEL = HERE.parent / "hfss/array_original.aedt"          # one feed per patch, no second probe
+PROBE_MODEL = HERE.parent / "hfss/array_with_probe.aedt"    # second, unfed probe on each patch
 sys.path.insert(0, str(HERE.parent / "link_model"))
 import link_model as lm
 EXE = os.environ.get("ANSYSEDT", "C:/Program Files/ANSYS Inc/v261/AnsysEM/ansysedt.exe")
@@ -16,7 +17,7 @@ def free_mb():
         _fields_ = [("l", ctypes.c_ulong), ("load", ctypes.c_ulong)] + [(n, ctypes.c_ulonglong) for n in "abcdefg"]
     m = M(); m.l = ctypes.sizeof(M); k32.GlobalMemoryStatusEx(ctypes.byref(m)); return m.b / 2**20
 
-def run(name, var, limit=900, passes=17, ds=0.02, freq=1.575, src=MODEL, dry=False):
+def run(name, var, limit=900, passes=17, ds=0.02, freq=1.575, src=MODEL, dry=False, probe="as drawn", setup_only=False):
     D = RUNS / name
     if (D / "log.txt").exists() and "DONE" in (D / "log.txt").read_text():
         return load(name)
@@ -35,7 +36,7 @@ def run(name, var, limit=900, passes=17, ds=0.02, freq=1.575, src=MODEL, dry=Fal
     i = t.index("$begin 'Sweep'"); j = t.index("IsEnabled=true", i)          # sweep solves frequencies in parallel: too much RAM
     assert j < t.index("$end 'Sweep'", i); t = t[:j] + "IsEnabled=false" + t[j + 14:]
     (D / "Array_Box.aedt").write_bytes(t.encode("latin-1"))
-    json.dump(dict(vars={**BASE, **var}), open(D / "job.json", "w"))
+    json.dump(dict(vars={**BASE, **var}, probe=probe, setup_only=setup_only, freq=freq), open(D / "job.json", "w"))
     (D / "case.py").write_text((HERE / "hfss_case.py").read_text().replace("@DIR@", D.as_posix()).replace("1.575GHz", f"{freq}GHz"))
     if dry: print(name, "prepared OK", (D / "job.json").read_text()); return None
     while free_mb() < 6000: print("waiting for RAM", flush=True); time.sleep(20)
@@ -52,6 +53,7 @@ def run(name, var, limit=900, passes=17, ds=0.02, freq=1.575, src=MODEL, dry=Fal
     print(f"[{name}] {time.time()-t0:.0f} s, min free {low:.0f} MB", flush=True)
     log = (D / "log.txt").read_text()
     if "DONE" not in log: raise RuntimeError(log[-900:] + (D / "edt.log").read_text()[-900:])
+    if setup_only: print(log); return None
     r = load(name)
     shutil.rmtree(D / "Array_Box.aedtresults", ignore_errors=True)   # my own solver scratch; exports kept
     return r
@@ -60,12 +62,13 @@ def csv(f): return np.atleast_2d(np.genfromtxt(f, delimiter=",", skip_header=1))
 
 def load(name):
     D = RUNS / name
+    P = "12345678" if (D / "p5_Rr.csv").exists() else "1234"; N = len(P)
     g = lambda n: csv(D / f"{n}.csv")[:, 1:182]
     r = dict(name=name, var=json.load(open(D / "job.json"))["vars"], th=csv(D / "p1_Rr.csv")[:, 0], ph=np.arange(-180, 181, 2.0))
-    r["R"] = np.array([g(f"p{p}_Rr") + 1j * g(f"p{p}_Ri") for p in "1234"]) * np.sqrt(1 / 6e7)   # |.|^2 = realized gain, 1 W in
-    r["L"] = np.array([g(f"p{p}_Lr") + 1j * g(f"p{p}_Li") for p in "1234"]) * np.sqrt(1 / 6e7)
+    r["R"] = np.array([g(f"p{p}_Rr") + 1j * g(f"p{p}_Ri") for p in P]) * np.sqrt(1 / 6e7)   # |.|^2 = realized gain, 1 W in
+    r["L"] = np.array([g(f"p{p}_Lr") + 1j * g(f"p{p}_Li") for p in P]) * np.sqrt(1 / 6e7)
     if (D / "sparam.csv").exists(): s = csv(D / "sparam.csv"); r["f"] = s[:, 0]; r["Sf"] = (s[:, 1::2][:, :16] + 1j * s[:, 2::2][:, :16]).reshape(-1, 4, 4)
-    s = csv(D / "sparam0.csv"); r["S"] = (s[:, 1::2][:, :16] + 1j * s[:, 2::2][:, :16]).reshape(-1, 4, 4)[0]
+    s = csv(D / "sparam0.csv"); r["S"] = (s[:, 1::2][:, :N*N] + 1j * s[:, 2::2][:, :N*N]).reshape(-1, N, N)[0]
     z = [csv(D / f"z{p}.csv") for p in "1234"] if "f" in r else None
     if z: r["Rf"] = np.array([a[:, 1] + 1j * a[:, 2] for a in z]).T * np.sqrt(1 / 6e7)
     if z: r["Lf"] = np.array([a[:, 3] + 1j * a[:, 4] for a in z]).T * np.sqrt(1 / 6e7)
